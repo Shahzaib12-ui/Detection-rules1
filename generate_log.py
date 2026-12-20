@@ -4,8 +4,12 @@ Log format:  <ISO time> auth FAILED|SUCCESS user=<u> ip=<ip>
              <ISO time> web <METHOD> <path> <status> ip=<ip>
 Creates: logs/attack_sample.log, logs/normal_traffic.log, known_ips.txt
 """
+import os
 import random
 from datetime import datetime, timedelta
+
+os.makedirs("logs", exist_ok=True)
+os.makedirs("results", exist_ok=True)
 
 random.seed(42)
 STAFF = {  # user -> usual office IP
@@ -56,7 +60,7 @@ def build_attack(day):
     # 1) brute force from 203.0.113.9 then success on a real account
     t = ts(day, 2, 14, 0)
     for i in range(12):
-        ev.append((t + timedelta(seconds=i * 8), f"auth FAILED user=billing ip=203.0.113.9"))
+        ev.append((t + timedelta(seconds=i * 8), "auth FAILED user=billing ip=203.0.113.9"))
     ev.append((t + timedelta(seconds=105), "auth SUCCESS user=billing ip=203.0.113.9"))
     # 2) web scanner / injection attempts from 203.0.113.50
     t = ts(day, 3, 40, 0)
@@ -74,8 +78,10 @@ def write(path, ev):
 
 write("logs/normal_traffic.log", build_normal(2))
 write("logs/attack_sample.log", build_attack(1))
+
 with open("known_ips.txt", "w") as f:
     f.write("# user known_ip  (baseline of usual office IPs)\n")
     for u, ip in STAFF.items():
         f.write(f"{u} {ip}\n")
+
 print("Generated logs/attack_sample.log, logs/normal_traffic.log, known_ips.txt")
